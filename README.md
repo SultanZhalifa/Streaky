@@ -15,11 +15,12 @@ Check off your habits every day, keep your streak alive, and see your progress o
 
 - **Daily check-off**: tap once to mark a habit done today, with a progress bar for the day
 - **Streaks**: current streak and longest streak, calculated automatically
+- **Repeat on chosen days**: a habit can be every day or only some weekdays (say Mon, Wed, Fri); days it isn't due never break the streak
 - **Monthly calendar**: see which days you completed, and tap a past day to fix a missed check-in
 - **Statistics** with Swift Charts: check-ins per day, completion rate per habit, perfect days (7, 30 or 90 days)
 - **12-week chart** for each habit
-- **Home Screen widget**: today's progress ring and best streak, plus a medium size that lets you check off habits right from the Home Screen
-- **Daily reminders**: an optional local notification per habit at a time you choose
+- **Home Screen widget**: today's progress ring and best streak, plus a medium size that lets you check off habits right from the Home Screen. Lock Screen widgets show today's count and what's left
+- **Reminders**: an optional local notification per habit at a time you choose, only on the days it's due
 - **Customizable habits**: 10 colors and 24 SF Symbols icons
 - **Multiplatform**: the same code runs natively on iOS and macOS
 - Works fully offline, data stays on the device
@@ -48,7 +49,7 @@ Shared/              # Used by both the app and the widget
 ├── SharedStore.swift        # SwiftData store in the App Group
 ├── StreakCalculator.swift
 └── ToggleHabitIntent.swift  # App Intent behind the widget's check button
-StreakyWidget/       # WidgetKit extension (small and medium widgets)
+StreakyWidget/       # WidgetKit extension (Home Screen and Lock Screen widgets)
 ```
 
 A few design choices:
@@ -70,6 +71,8 @@ The widget reads habits from the App Group `group.com.sultanzhalifa.Streaky`. Th
 - [x] Habits, daily check-off, streaks, calendar
 - [x] Statistics with Swift Charts and daily reminders
 - [x] Home Screen widget
+- [x] Habits on chosen weekdays
+- [x] Lock Screen widgets
 - [ ] iCloud sync between iPhone and Mac
 - [ ] App icon, onboarding and animations polish
 - [ ] Unit tests for streak logic
