@@ -6,44 +6,61 @@
 import Foundation
 
 /// Pure streak math, kept separate from SwiftData so it is easy to unit test.
+///
+/// `isScheduled` says whether the habit is due on a day. Days it isn't due
+/// (for a Mon/Wed/Fri habit, the other four) never break a streak; if the
+/// habit is done on one anyway, that day still counts.
 enum StreakCalculator {
 
-    /// Consecutive completed days ending today. If today isn't done yet the
-    /// streak is still alive, so counting starts from yesterday.
-    static func currentStreak(for days: Set<Date>, today: Date = .now, calendar: Calendar = .current) -> Int {
+    /// Completed days in a row up to today. Today not being done yet doesn't
+    /// break the streak, since there's still time.
+    static func currentStreak(
+        for days: Set<Date>,
+        today: Date = .now,
+        calendar: Calendar = .current,
+        isScheduled: (Date) -> Bool = { _ in true }
+    ) -> Int {
         let normalized = Set(days.map { calendar.startOfDay(for: $0) })
-        var cursor = calendar.startOfDay(for: today)
+        guard let earliest = normalized.min() else { return 0 }
 
-        if !normalized.contains(cursor) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: cursor) else { return 0 }
-            cursor = yesterday
-        }
-
+        let start = calendar.startOfDay(for: today)
+        var cursor = start
         var streak = 0
-        while normalized.contains(cursor) {
-            streak += 1
+        while cursor >= earliest {
+            if normalized.contains(cursor) {
+                streak += 1
+            } else if cursor != start && isScheduled(cursor) {
+                break
+            }
             guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
             cursor = previous
         }
         return streak
     }
 
-    /// The longest run of consecutive completed days ever.
-    static func longestStreak(for days: Set<Date>, calendar: Calendar = .current) -> Int {
-        let sorted = Set(days.map { calendar.startOfDay(for: $0) }).sorted()
-        guard var previous = sorted.first else { return 0 }
+    /// The longest run of completed days ever, with the same rules.
+    static func longestStreak(
+        for days: Set<Date>,
+        today: Date = .now,
+        calendar: Calendar = .current,
+        isScheduled: (Date) -> Bool = { _ in true }
+    ) -> Int {
+        let normalized = Set(days.map { calendar.startOfDay(for: $0) })
+        guard let earliest = normalized.min() else { return 0 }
 
-        var longest = 1
-        var current = 1
-        for day in sorted.dropFirst() {
-            if let expected = calendar.date(byAdding: .day, value: 1, to: previous),
-               calendar.isDate(day, inSameDayAs: expected) {
+        let end = max(calendar.startOfDay(for: today), normalized.max() ?? earliest)
+        var cursor = earliest
+        var longest = 0
+        var current = 0
+        while cursor <= end {
+            if normalized.contains(cursor) {
                 current += 1
-            } else {
-                current = 1
+                longest = max(longest, current)
+            } else if isScheduled(cursor) {
+                current = 0
             }
-            longest = max(longest, current)
-            previous = day
+            guard let next = calendar.date(byAdding: .day, value: 1, to: cursor) else { break }
+            cursor = next
         }
         return longest
     }

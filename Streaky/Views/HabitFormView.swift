@@ -19,6 +19,7 @@ struct HabitFormView: View {
     @State private var name = ""
     @State private var icon = "star.fill"
     @State private var color: HabitColor = .orange
+    @State private var schedule = Schedule.everyDay
     @State private var reminderEnabled = false
     @State private var reminderTime = Habit.defaultReminderTime
     @State private var confirmingDelete = false
@@ -88,7 +89,16 @@ struct HabitFormView: View {
                 }
 
                 Section {
-                    Toggle("Daily reminder", isOn: $reminderEnabled.animation())
+                    WeekdayPicker(schedule: $schedule, color: color.color)
+                        .padding(.vertical, 4)
+                } header: {
+                    Text("Repeat")
+                } footer: {
+                    Text(schedule.summary())
+                }
+
+                Section {
+                    Toggle("Reminder", isOn: $reminderEnabled.animation())
                         .onChange(of: reminderEnabled) { _, isOn in
                             guard isOn else { return }
                             Task { notificationsDenied = !(await ReminderScheduler.requestAuthorization()) }
@@ -106,7 +116,9 @@ struct HabitFormView: View {
                                 .font(.footnote.weight(.semibold))
                         }
                     } else if reminderEnabled {
-                        Text("A notification every day at this time.")
+                        Text(schedule.isEveryDay
+                             ? "A notification every day at this time."
+                             : "A notification at this time on the days above.")
                     }
                 }
 
@@ -150,6 +162,7 @@ struct HabitFormView: View {
         name = habit.name
         icon = habit.icon
         color = habit.color
+        schedule = habit.schedule
         reminderEnabled = habit.reminderEnabled
         reminderTime = habit.reminderTime
     }
@@ -170,6 +183,7 @@ struct HabitFormView: View {
             modelContext.insert(target)
         }
 
+        target.schedule = schedule.isEveryDay ? .everyDay : schedule
         target.reminderEnabled = reminderEnabled
         target.reminderTime = reminderTime
         if reminderEnabled && target.reminderID.isEmpty {
@@ -197,6 +211,40 @@ struct HabitFormView: View {
         ReminderScheduler.cancel(for: habit)
         modelContext.delete(habit)
         dismiss()
+    }
+}
+
+/// Seven round toggles, one per weekday, in the user's week order.
+private struct WeekdayPicker: View {
+    @Binding var schedule: Schedule
+    let color: Color
+
+    private let calendar = Calendar.current
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Schedule.orderedWeekdays(calendar: calendar), id: \.self) { weekday in
+                let isOn = !schedule.isEveryDay ? schedule.contains(weekday: weekday) : true
+                Text(calendar.veryShortStandaloneWeekdaySymbols[weekday - 1])
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(isOn ? Color.white : Color.secondary)
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(isOn ? color : Color.gray.opacity(0.15)))
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                    .onTapGesture { toggle(weekday) }
+                    .accessibilityLabel(calendar.standaloneWeekdaySymbols[weekday - 1])
+                    .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+    }
+
+    private func toggle(_ weekday: Int) {
+        var next = schedule.isEveryDay ? Schedule.everyDay : schedule
+        next.toggle(weekday: weekday)
+        // Turning off the last day would leave nothing; keep at least one.
+        guard next.mask & 0b111_1111 != 0 else { return }
+        withAnimation(.snappy) { schedule = next }
     }
 }
 

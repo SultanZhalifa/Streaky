@@ -60,12 +60,13 @@ struct MonthCalendarView: View {
     private func dayCell(_ day: Date, isDone: Bool) -> some View {
         let isToday = calendar.isDateInToday(day)
         let isFuture = day > calendar.startOfDay(for: .now)
+        let isDue = habit.isDue(on: day)
         let color = habit.color.color
 
         return Text(day, format: .dateTime.day())
             .font(.callout.weight(isToday || isDone ? .semibold : .regular))
             .monospacedDigit()
-            .foregroundStyle(isDone ? Color.white : (isFuture ? Color.secondary.opacity(0.4) : Color.primary))
+            .foregroundStyle(isDone ? Color.white : (isFuture || !isDue ? Color.secondary.opacity(0.4) : Color.primary))
             .frame(width: 34, height: 34)
             .background {
                 if isDone {

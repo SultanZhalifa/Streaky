@@ -16,6 +16,8 @@ final class Habit {
     var colorName: String = HabitColor.orange.rawValue
     var createdAt: Date = Date.now
     var sortOrder: Int = 0
+    /// Which weekdays the habit is due. See `Schedule`.
+    var weekdayMask: Int = Schedule.everyDay.mask
 
     /// Daily reminder settings. `reminderID` is the notification identifier,
     /// created the first time a reminder is turned on.
@@ -39,6 +41,13 @@ final class Habit {
         Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: .now) ?? .now
     }
 
+    var schedule: Schedule {
+        get { Schedule(mask: weekdayMask) }
+        set { weekdayMask = newValue.mask }
+    }
+
+    func isDue(on date: Date) -> Bool { schedule.isDue(on: date) }
+
     var color: HabitColor {
         get { HabitColor(rawValue: colorName) ?? .orange }
         set { colorName = newValue.rawValue }
@@ -54,8 +63,14 @@ final class Habit {
         return (logs ?? []).contains { $0.resolvedDayKey == key }
     }
 
-    var currentStreak: Int { StreakCalculator.currentStreak(for: completedDays) }
-    var longestStreak: Int { StreakCalculator.longestStreak(for: completedDays) }
+    var currentStreak: Int {
+        let schedule = schedule
+        return StreakCalculator.currentStreak(for: completedDays) { schedule.isDue(on: $0) }
+    }
+    var longestStreak: Int {
+        let schedule = schedule
+        return StreakCalculator.longestStreak(for: completedDays) { schedule.isDue(on: $0) }
+    }
     var totalCompletions: Int { completedDays.count }
 
     /// Marks the habit done on `date`, or undoes it if it was already done.

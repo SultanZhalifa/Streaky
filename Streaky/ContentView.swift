@@ -102,35 +102,48 @@ struct ContentView: View {
     }
     #endif
 
+    private var dueToday: [Habit] { habits.filter { $0.isDue(on: .now) } }
+    private var notDueToday: [Habit] { habits.filter { !$0.isDue(on: .now) } }
+
     private var habitList: some View {
         List(selection: $selection) {
             Section {
-                ForEach(habits) { habit in
-                    NavigationLink(value: habit) {
-                        HabitRowView(habit: habit)
-                    }
-                    .contextMenu {
-                        Button("Edit", systemImage: "pencil") { habitToEdit = habit }
-                        Button("Delete", systemImage: "trash", role: .destructive) { delete(habit) }
-                    }
-                    .swipeActions(edge: .leading) {
-                        let done = habit.isCompleted(on: .now)
-                        Button(done ? "Undo" : "Done", systemImage: done ? "arrow.uturn.backward" : "checkmark") {
-                            habit.toggle(on: .now, in: modelContext)
-                        }
-                        .tint(habit.color.color)
-                    }
-                    .swipeActions(edge: .trailing) {
-                        Button("Delete", systemImage: "trash", role: .destructive) { delete(habit) }
-                        Button("Edit", systemImage: "pencil") { habitToEdit = habit }
-                            .tint(.gray)
-                    }
-                }
-                .onMove(perform: moveHabits)
+                rows(for: dueToday)
             } header: {
-                TodayProgressHeader(habits: habits)
+                TodayProgressHeader(habits: dueToday)
+            }
+
+            if !notDueToday.isEmpty {
+                Section("Not today") {
+                    rows(for: notDueToday)
+                }
             }
         }
+    }
+
+    private func rows(for group: [Habit]) -> some View {
+        ForEach(group) { habit in
+            NavigationLink(value: habit) {
+                HabitRowView(habit: habit)
+            }
+            .contextMenu {
+                Button("Edit", systemImage: "pencil") { habitToEdit = habit }
+                Button("Delete", systemImage: "trash", role: .destructive) { delete(habit) }
+            }
+            .swipeActions(edge: .leading) {
+                let done = habit.isCompleted(on: .now)
+                Button(done ? "Undo" : "Done", systemImage: done ? "arrow.uturn.backward" : "checkmark") {
+                    habit.toggle(on: .now, in: modelContext)
+                }
+                .tint(habit.color.color)
+            }
+            .swipeActions(edge: .trailing) {
+                Button("Delete", systemImage: "trash", role: .destructive) { delete(habit) }
+                Button("Edit", systemImage: "pencil") { habitToEdit = habit }
+                    .tint(.gray)
+            }
+        }
+        .onMove { source, destination in move(in: group, from: source, to: destination) }
     }
 
     // MARK: - Actions
@@ -156,10 +169,15 @@ struct ContentView: View {
         }
     }
 
-    private func moveHabits(from source: IndexSet, to destination: Int) {
-        var reordered = habits
+    /// Reorders within one section. The other section's habits keep their
+    /// places; the moved section's habits fill its slots in the new order.
+    private func move(in group: [Habit], from source: IndexSet, to destination: Int) {
+        var reordered = group
         reordered.move(fromOffsets: source, toOffset: destination)
-        for (index, habit) in reordered.enumerated() {
+        let ids = Set(group.map(\.persistentModelID))
+        var queue = reordered.makeIterator()
+        let all = habits.map { ids.contains($0.persistentModelID) ? (queue.next() ?? $0) : $0 }
+        for (index, habit) in all.enumerated() {
             habit.sortOrder = index
         }
     }
@@ -170,14 +188,14 @@ private struct TodayProgressHeader: View {
     let habits: [Habit]
 
     private var doneCount: Int { habits.filter { $0.isCompleted(on: .now) }.count }
-    private var allDone: Bool { doneCount == habits.count }
+    private var allDone: Bool { !habits.isEmpty && doneCount == habits.count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                 Spacer()
-                Text(allDone ? "All done" : "\(doneCount) of \(habits.count)")
+                Text(habits.isEmpty ? "Nothing due" : allDone ? "All done" : "\(doneCount) of \(habits.count)")
                     .monospacedDigit()
                     .contentTransition(.numericText())
             }

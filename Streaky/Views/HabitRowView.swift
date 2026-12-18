@@ -21,8 +21,8 @@ struct HabitRowView: View {
                 Text(habit.name)
                     .font(.body.weight(.medium))
                     .lineLimit(2)
-                if habit.currentStreak > 0 {
-                    Text(streakText)
+                if let detailText {
+                    Text(detailText)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -46,8 +46,11 @@ struct HabitRowView: View {
         .padding(.vertical, 4)
     }
 
-    private var streakText: String {
+    /// The streak, or for a habit that isn't due today, the days it is due.
+    private var detailText: String? {
+        if !habit.isDue(on: .now) { return habit.schedule.summary() }
         let streak = habit.currentStreak
+        guard streak > 0 else { return nil }
         return streak == 1 ? "1-day streak" : "\(streak)-day streak"
     }
 }

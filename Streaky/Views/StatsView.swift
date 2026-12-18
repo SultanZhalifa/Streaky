@@ -145,13 +145,20 @@ struct StatsSnapshot {
             Day(date: day, count: completedSets.filter { $0.contains(day) }.count)
         }
         totalCheckIns = daily.reduce(0) { $0 + $1.count }
-        perfectDays = habits.isEmpty ? 0 : daily.filter { $0.count == habits.count }.count
+        // A perfect day: every habit due that day was done (days with nothing due don't count).
+        perfectDays = days.filter { day in
+            let due = zip(habits, completedSets).filter { habit, _ in
+                habit.isDue(on: day) && calendar.startOfDay(for: habit.createdAt) <= day
+            }
+            return !due.isEmpty && due.allSatisfy { $0.1.contains(day) }
+        }.count
 
         rates = zip(habits, completedSets).map { habit, completed in
             // Only count days since the habit was created.
             let firstDay = max(start, calendar.startOfDay(for: habit.createdAt))
-            let possible = (calendar.dateComponents([.day], from: firstDay, to: end).day ?? 0) + 1
-            let done = completed.filter { $0 >= firstDay && $0 <= end }.count
+            let dueDays = days.filter { $0 >= firstDay && habit.isDue(on: $0) }
+            let possible = dueDays.count
+            let done = dueDays.filter { completed.contains($0) }.count
             return Rate(
                 id: habit.persistentModelID,
                 name: habit.name,

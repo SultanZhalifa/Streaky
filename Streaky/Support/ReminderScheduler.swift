@@ -24,7 +24,7 @@ enum ReminderScheduler {
     static func update(for habit: Habit) {
         let center = UNUserNotificationCenter.current()
         guard !habit.reminderID.isEmpty else { return }
-        center.removePendingNotificationRequests(withIdentifiers: [habit.reminderID])
+        center.removePendingNotificationRequests(withIdentifiers: identifiers(for: habit))
         guard habit.reminderEnabled else { return }
 
         let content = UNMutableNotificationContent()
@@ -35,15 +35,32 @@ enum ReminderScheduler {
         content.sound = .default
 
         let time = Calendar.current.dateComponents([.hour, .minute], from: habit.reminderTime)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
-        let request = UNNotificationRequest(identifier: habit.reminderID, content: content, trigger: trigger)
-        center.add(request) { _ in }
+        let schedule = habit.schedule
+        if schedule.isEveryDay {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+            center.add(UNNotificationRequest(identifier: habit.reminderID, content: content, trigger: trigger)) { _ in }
+        } else {
+            // One repeating reminder per due weekday.
+            for weekday in 1...7 where schedule.contains(weekday: weekday) {
+                var components = time
+                components.weekday = weekday
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+                let request = UNNotificationRequest(identifier: "\(habit.reminderID)-\(weekday)", content: content, trigger: trigger)
+                center.add(request) { _ in }
+            }
+        }
+    }
+
+    /// The daily identifier plus one per weekday, so a schedule change can't
+    /// leave an old reminder behind.
+    private static func identifiers(for habit: Habit) -> [String] {
+        [habit.reminderID] + (1...7).map { "\(habit.reminderID)-\($0)" }
     }
 
     static func cancel(for habit: Habit) {
         guard !habit.reminderID.isEmpty else { return }
         UNUserNotificationCenter.current()
-            .removePendingNotificationRequests(withIdentifiers: [habit.reminderID])
+            .removePendingNotificationRequests(withIdentifiers: identifiers(for: habit))
     }
 }
 

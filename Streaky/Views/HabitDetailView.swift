@@ -52,6 +52,11 @@ struct HabitDetailView: View {
                 Text(habit.name)
                     .font(.title3.weight(.semibold))
                     .multilineTextAlignment(.center)
+                if !habit.schedule.isEveryDay {
+                    Text(habit.schedule.summary())
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             VStack(spacing: 0) {
@@ -98,14 +103,24 @@ struct HabitDetailView: View {
         }
     }
 
-    /// Share of days completed so far this month, counting today.
+    /// Share of due days completed so far this month, counting today.
     private var monthPercentage: Int {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         guard let start = calendar.dateInterval(of: .month, for: today)?.start else { return 0 }
-        let elapsedDays = (calendar.dateComponents([.day], from: start, to: today).day ?? 0) + 1
-        let doneDays = habit.completedDays.filter { $0 >= start && $0 <= today }.count
-        return Int((Double(doneDays) / Double(elapsedDays) * 100).rounded())
+        let completed = habit.completedDays
+        var due = 0, done = 0
+        var day = start
+        while day <= today {
+            if habit.isDue(on: day) {
+                due += 1
+                if completed.contains(day) { done += 1 }
+            }
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        guard due > 0 else { return 0 }
+        return min(100, Int((Double(done) / Double(due) * 100).rounded()))
     }
 }
 
