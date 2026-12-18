@@ -50,6 +50,7 @@ Shared/              # Used by both the app and the widget
 ├── StreakCalculator.swift
 └── ToggleHabitIntent.swift  # App Intent behind the widget's check button
 StreakyWidget/       # WidgetKit extension (Home Screen and Lock Screen widgets)
+StreakyTests/        # Unit tests (Swift Testing)
 ```
 
 A few design choices:
@@ -66,6 +67,14 @@ A few design choices:
 
 The widget reads habits from the App Group `group.com.sultanzhalifa.Streaky`. That works in the iPhone simulator as is. To run on a real iPhone, or to give the Mac widget your data, pick your team under **Signing & Capabilities** for both the `Streaky` and `StreakyWidgetExtension` targets (a free Apple ID works) and add the App Groups capability on the Mac.
 
+## Tests
+
+Unit tests use Swift Testing and live in `StreakyTests/`. Run them with ⌘U in Xcode, or:
+
+```bash
+xcodebuild test -project Streaky.xcodeproj -scheme Streaky -destination 'platform=macOS'
+```
+
 ## Roadmap
 
 - [x] Habits, daily check-off, streaks, calendar
@@ -75,7 +84,11 @@ The widget reads habits from the App Group `group.com.sultanzhalifa.Streaky`. Th
 - [x] Lock Screen widgets
 - [ ] iCloud sync between iPhone and Mac
 - [ ] App icon, onboarding and animations polish
-- [ ] Unit tests for streak logic
+- [x] Unit tests for streak logic
+
+## License
+
+MIT. See [LICENSE](LICENSE).
 
 ## Author
 
