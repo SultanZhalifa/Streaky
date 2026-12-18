@@ -14,7 +14,18 @@ enum SharedStore {
 
     /// One container per process. The widget's timeline and its toggle intent
     /// must share it, or a fresh container can read stale rows.
-    nonisolated(unsafe) static let shared: ModelContainer? = try? makeContainer()
+    static let shared: ModelContainer? = try? makeContainer()
+
+    /// An empty in-memory store, used only if the real one can't be opened,
+    /// so the app still launches instead of crashing.
+    static func makeTemporaryContainer() -> ModelContainer {
+        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        do {
+            return try ModelContainer(for: schema, configurations: [configuration])
+        } catch {
+            fatalError("Could not create even an in-memory store: \(error)")
+        }
+    }
 
     /// Opens the shared store. Falls back to the app's own container when the
     /// App Group isn't available (for example, a build without that entitlement).

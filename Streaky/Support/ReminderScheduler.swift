@@ -9,9 +9,14 @@ import UserNotifications
 /// Schedules one repeating local notification per habit.
 enum ReminderScheduler {
 
-    static func requestAuthorization() {
-        UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+    /// Asks once; returns whether reminders can be shown.
+    static func requestAuthorization() async -> Bool {
+        (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    /// True when the user has turned notifications off for Streaky in Settings.
+    static func isDenied() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
     }
 
     /// Replaces any pending reminder for `habit` with one matching its
@@ -23,11 +28,10 @@ enum ReminderScheduler {
         guard habit.reminderEnabled else { return }
 
         let content = UNMutableNotificationContent()
+        // The text is fixed when the reminder is scheduled, so it can't mention
+        // the streak: that number would be out of date by the next day.
         content.title = habit.name
-        let streak = habit.currentStreak
-        content.body = streak > 0
-            ? "Keep your \(streak)-day streak going 🔥"
-            : "Time to check in for today."
+        content.body = "Time to check in for today."
         content.sound = .default
 
         let time = Calendar.current.dateComponents([.hour, .minute], from: habit.reminderTime)
