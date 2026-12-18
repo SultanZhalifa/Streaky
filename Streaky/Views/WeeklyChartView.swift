@@ -5,6 +5,7 @@
 
 import SwiftUI
 import Charts
+import SwiftData
 
 /// Check-ins per week for one habit over the last 12 weeks.
 struct WeeklyChartView: View {
