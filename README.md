@@ -1,0 +1,70 @@
+# Streaky 🔥
+
+A habit tracker for **iPhone and Mac**, built with SwiftUI and SwiftData from a single codebase.
+
+Check off your habits every day, keep your streak alive, and see your progress over time.
+
+<!-- Add screenshots here: drag images into docs/ and link them, e.g.
+<p align="center">
+  <img src="docs/mac.png" width="600" alt="Streaky on Mac">
+  <img src="docs/iphone.png" width="250" alt="Streaky on iPhone">
+</p>
+-->
+
+## Features
+
+- **Daily check-off**: tap once to mark a habit done today, with a progress bar for the day
+- **Streaks**: current streak and longest streak, calculated automatically
+- **Monthly calendar**: see which days you completed, and tap a past day to fix a missed check-in
+- **Statistics** with Swift Charts: check-ins per day, completion rate per habit, perfect days (7, 30 or 90 days)
+- **12-week chart** for each habit
+- **Daily reminders**: an optional local notification per habit at a time you choose
+- **Customizable habits**: 10 colors and 24 SF Symbols icons
+- **Multiplatform**: the same code runs natively on iOS and macOS
+- Works fully offline, data stays on the device
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| UI | SwiftUI (`NavigationSplitView`, `Form`, `LazyVGrid`, symbol effects) |
+| Persistence | SwiftData (`@Model`, `@Query`, cascade relationships) |
+| Charts | Swift Charts |
+| Notifications | UserNotifications (`UNCalendarNotificationTrigger`) |
+| Language | Swift |
+
+## Project structure
+
+```
+Streaky/
+├── Models/          # Habit, HabitLog, HabitColor (SwiftData models)
+├── Views/           # List row, form, detail, calendar, stats and charts
+├── Support/         # StreakCalculator, ReminderScheduler, preview data
+├── ContentView.swift
+└── StreakyApp.swift
+```
+
+A few design choices:
+
+- **Streak logic is pure Swift** (`StreakCalculator`), separate from SwiftData and the UI, so it is easy to test.
+- A streak stays alive until the day ends: if today isn't checked yet, counting starts from yesterday.
+- Every model property has a default value and relationships are optional, so the store is ready for **iCloud sync with CloudKit**.
+
+## Getting started
+
+1. Clone the repo and open `Streaky.xcodeproj` in Xcode.
+2. Pick **My Mac** or an iPhone simulator as the run destination.
+3. Press **⌘R**.
+
+## Roadmap
+
+- [x] Habits, daily check-off, streaks, calendar
+- [x] Statistics with Swift Charts and daily reminders
+- [ ] Home Screen widget
+- [ ] iCloud sync between iPhone and Mac
+- [ ] App icon, onboarding and animations polish
+- [ ] Unit tests for streak logic
+
+## Author
+
+Made by **Sultan Zhalifunnas Musyaffa** · [GitHub](https://github.com/SultanZhalifa)
