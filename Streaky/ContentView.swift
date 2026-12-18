@@ -66,7 +66,21 @@ struct ContentView: View {
                                        description: Text("Pick a habit to see its streak and history."))
             }
         }
+        #if DEBUG
+        .task { applyDemoScreen() }
+        #endif
     }
+
+    #if DEBUG
+    /// `-demoScreen detail` selects the first habit, `-demoScreen stats` opens Statistics.
+    private func applyDemoScreen() {
+        switch DemoMode.screen {
+        case "detail": selection = habits.first
+        case "stats": isShowingStats = true
+        default: break
+        }
+    }
+    #endif
 
     private var habitList: some View {
         List(selection: $selection) {

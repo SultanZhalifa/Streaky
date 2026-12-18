@@ -4,12 +4,11 @@ A habit tracker for **iPhone and Mac**, built with SwiftUI and SwiftData from a 
 
 Check off your habits every day, keep your streak alive, and see your progress over time.
 
-<!-- Add screenshots here: drag images into docs/ and link them, e.g.
 <p align="center">
-  <img src="docs/mac.png" width="600" alt="Streaky on Mac">
-  <img src="docs/iphone.png" width="250" alt="Streaky on iPhone">
+  <img src="docs/iphone-home.png" width="250" alt="Habit list with today's progress">
+  <img src="docs/iphone-detail.png" width="250" alt="Habit detail with streaks and history">
+  <img src="docs/iphone-stats.png" width="250" alt="Statistics with check-in charts">
 </p>
--->
 
 ## Features
 

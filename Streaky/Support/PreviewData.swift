@@ -40,3 +40,11 @@ enum PreviewData {
         return try! container.mainContext.fetch(descriptor).first!
     }
 }
+
+#if DEBUG
+/// Launch arguments used to capture README screenshots with sample data.
+enum DemoMode {
+    static var isEnabled: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
+    static var screen: String? { UserDefaults.standard.string(forKey: "demoScreen") }
+}
+#endif

@@ -33,6 +33,14 @@ struct StreakyApp: App {
         WindowGroup {
             ContentView()
         }
-        .modelContainer(sharedModelContainer)
+        .modelContainer(modelContainer)
+    }
+
+    /// Debug builds launched with `-demo` use in-memory sample data (for screenshots).
+    private var modelContainer: ModelContainer {
+        #if DEBUG
+        if DemoMode.isEnabled { return PreviewData.container }
+        #endif
+        return sharedModelContainer
     }
 }
