@@ -1,0 +1,42 @@
+//
+//  PreviewData.swift
+//  Streaky
+//
+
+import Foundation
+import SwiftData
+
+/// In-memory sample data for SwiftUI previews only.
+enum PreviewData {
+    static let container: ModelContainer = {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try! ModelContainer(for: Habit.self, HabitLog.self, configurations: configuration)
+        let context = container.mainContext
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+
+        let samples: [(String, String, HabitColor, [Int])] = [
+            ("Read 10 pages", "book.fill", .orange, [0, 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 13, 14]),
+            ("Workout", "dumbbell.fill", .blue, [1, 2, 4, 6, 8, 9, 10]),
+            ("Drink 2L water", "drop.fill", .teal, [0, 1, 2]),
+            ("Meditate", "figure.mind.and.body", .purple, [])
+        ]
+
+        for (index, sample) in samples.enumerated() {
+            let habit = Habit(name: sample.0, icon: sample.1, color: sample.2, sortOrder: index)
+            context.insert(habit)
+            for offset in sample.3 {
+                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
+                let log = HabitLog(date: day)
+                context.insert(log)
+                log.habit = habit
+            }
+        }
+        return container
+    }()
+
+    static var firstHabit: Habit {
+        let descriptor = FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.sortOrder)])
+        return try! container.mainContext.fetch(descriptor).first!
+    }
+}
