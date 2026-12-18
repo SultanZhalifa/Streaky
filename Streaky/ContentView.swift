@@ -32,18 +32,18 @@ struct ContentView: View {
             Group { 
                 if habits.isEmpty {
                     ContentUnavailableView {
-                        Label("No habits yet", systemImage: "flame")
+                        Label("No habits yet", systemImage: "circle.dashed")
                     } description: {
-                        Text("Add your first habit and start a streak.")
+                        Text("Add something small you want to do every day.")
                     } actions: {
-                        Button("Add Habit") { isAddingHabit = true }
+                        Button("Add a Habit") { isAddingHabit = true }
                             .buttonStyle(.borderedProminent)
                     }
                 } else {
                     habitList
                 }
             }
-            .navigationTitle("Streaky")
+            .navigationTitle("Today")
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 260, ideal: 300)
             #endif
@@ -53,7 +53,7 @@ struct ContentView: View {
                         .keyboardShortcut("n", modifiers: .command)
                 }
                 ToolbarItem {
-                    Button("Statistics", systemImage: "chart.bar.xaxis") { isShowingStats = true }
+                    Button("Statistics", systemImage: "chart.bar") { isShowingStats = true }
                         .disabled(habits.isEmpty)
                 }
             }
@@ -71,8 +71,8 @@ struct ContentView: View {
                 HabitDetailView(habit: selection) { clearSelection(if: selection) }
                     .id(selection.persistentModelID)
             } else {
-                ContentUnavailableView("Select a habit", systemImage: "checklist",
-                                       description: Text("Pick a habit to see its streak and history."))
+                ContentUnavailableView("No habit selected", systemImage: "checklist",
+                                       description: Text("Choose a habit to see its streak and history."))
             }
         }
         .id(today)
@@ -113,8 +113,19 @@ struct ContentView: View {
                         Button("Edit", systemImage: "pencil") { habitToEdit = habit }
                         Button("Delete", systemImage: "trash", role: .destructive) { delete(habit) }
                     }
+                    .swipeActions(edge: .leading) {
+                        let done = habit.isCompleted(on: .now)
+                        Button(done ? "Undo" : "Done", systemImage: done ? "arrow.uturn.backward" : "checkmark") {
+                            habit.toggle(on: .now, in: modelContext)
+                        }
+                        .tint(habit.color.color)
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button("Delete", systemImage: "trash", role: .destructive) { delete(habit) }
+                        Button("Edit", systemImage: "pencil") { habitToEdit = habit }
+                            .tint(.gray)
+                    }
                 }
-                .onDelete(perform: deleteHabits)
                 .onMove(perform: moveHabits)
             } header: {
                 TodayProgressHeader(habits: habits)
@@ -145,12 +156,6 @@ struct ContentView: View {
         }
     }
 
-    private func deleteHabits(at offsets: IndexSet) {
-        for index in offsets {
-            delete(habits[index])
-        }
-    }
-
     private func moveHabits(from source: IndexSet, to destination: Int) {
         var reordered = habits
         reordered.move(fromOffsets: source, toOffset: destination)
@@ -160,24 +165,40 @@ struct ContentView: View {
     }
 }
 
-/// "3 of 5 done today" with a progress bar, shown above the list.
+/// Today's date, how many habits are done, and a thin progress bar.
 private struct TodayProgressHeader: View {
     let habits: [Habit]
 
     private var doneCount: Int { habits.filter { $0.isCompleted(on: .now) }.count }
+    private var allDone: Bool { doneCount == habits.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(Date.now, format: .dateTime.weekday(.wide).day().month(.wide))
                 Spacer()
-                Text("\(doneCount)/\(habits.count) done")
+                Text(allDone ? "All done" : "\(doneCount) of \(habits.count)")
                     .monospacedDigit()
+                    .contentTransition(.numericText())
             }
-            ProgressView(value: Double(doneCount), total: Double(max(habits.count, 1)))
-                .tint(doneCount == habits.count ? .green : .accentColor)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule()
+                        .fill(Color.accentColor)
+                        .frame(width: proxy.size.width * Double(doneCount) / Double(max(habits.count, 1)))
+                }
+            }
+            .frame(height: 4)
+            .animation(.spring(response: 0.35, dampingFraction: 0.85), value: doneCount)
         }
-        .padding(.bottom, 4)
+        .textCase(nil)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(doneCount) of \(habits.count) habits done today")
     }
 }
 

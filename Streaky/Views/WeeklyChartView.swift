@@ -33,24 +33,29 @@ struct WeeklyChartView: View {
             Chart(weeks) { week in
                 BarMark(
                     x: .value("Week", week.start, unit: .weekOfYear),
-                    y: .value("Days done", week.count)
+                    y: .value("Days done", week.count),
+                    width: .ratio(0.6)
                 )
-                .foregroundStyle(habit.color.color.gradient)
-                .cornerRadius(4)
+                .foregroundStyle(week.count > 0 ? habit.color.color : Color.secondary.opacity(0.2))
+                .clipShape(Capsule())
             }
             .chartYScale(domain: 0...7)
             .chartYAxis {
-                AxisMarks(values: [0, 7]) { value in
-                    AxisGridLine()
+                AxisMarks(position: .trailing, values: [0, 7]) { _ in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(Color.gray.opacity(0.25))
                     AxisValueLabel()
+                        .foregroundStyle(Color.secondary)
                 }
             }
             .chartXAxis {
                 AxisMarks(values: .stride(by: .month)) { _ in
                     AxisValueLabel(format: .dateTime.month(.abbreviated))
+                        .foregroundStyle(Color.secondary)
                 }
             }
-            .frame(height: 160)
+            .frame(height: 140)
+            .accessibilityLabel("Days done per week over the last 12 weeks")
         }
     }
 }

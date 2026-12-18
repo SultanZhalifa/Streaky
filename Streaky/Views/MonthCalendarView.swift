@@ -23,18 +23,18 @@ struct MonthCalendarView: View {
         VStack(spacing: 12) {
             header
 
-            LazyVGrid(columns: columns, spacing: 6) {
+            LazyVGrid(columns: columns, spacing: 4) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(.tertiary)
                 }
 
                 ForEach(Array(daysInMonth.enumerated()), id: \.offset) { _, day in
                     if let day {
                         dayCell(day, isDone: completed.contains(day))
                     } else {
-                        Color.clear.frame(height: 36)
+                        Color.clear.frame(height: 38)
                     }
                 }
             }
@@ -45,6 +45,7 @@ struct MonthCalendarView: View {
         HStack {
             Text(month, format: .dateTime.month(.wide).year())
                 .font(.headline)
+                .contentTransition(.numericText())
             Spacer()
             Button { shiftMonth(by: -1) } label: { Image(systemName: "chevron.left") }
                 .accessibilityLabel("Previous month")
@@ -53,33 +54,38 @@ struct MonthCalendarView: View {
                 .disabled(isCurrentMonth)
         }
         .buttonStyle(.borderless)
+        .tint(.secondary)
     }
 
     private func dayCell(_ day: Date, isDone: Bool) -> some View {
         let isToday = calendar.isDateInToday(day)
         let isFuture = day > calendar.startOfDay(for: .now)
+        let color = habit.color.color
 
         return Text(day, format: .dateTime.day())
-            .font(.callout.weight(isToday ? .bold : .regular))
-            .frame(maxWidth: .infinity, minHeight: 36)
-            .foregroundStyle(isDone ? Color.white : (isFuture ? Color.secondary.opacity(0.5) : Color.primary))
+            .font(.callout.weight(isToday || isDone ? .semibold : .regular))
+            .monospacedDigit()
+            .foregroundStyle(isDone ? Color.white : (isFuture ? Color.secondary.opacity(0.4) : Color.primary))
+            .frame(width: 34, height: 34)
             .background {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(isDone ? AnyShapeStyle(habit.color.color.gradient) : AnyShapeStyle(.quaternary.opacity(0.5)))
-            }
-            .overlay {
-                if isToday {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(habit.color.color, lineWidth: 2)
+                if isDone {
+                    Circle().fill(color)
+                } else if isToday {
+                    Circle().strokeBorder(color, lineWidth: 1.5)
                 }
             }
+            .frame(maxWidth: .infinity, minHeight: 38)
             .contentShape(Rectangle())
             .onTapGesture {
                 guard !isFuture else { return }
-                withAnimation(.snappy) { habit.toggle(on: day, in: modelContext) }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    habit.toggle(on: day, in: modelContext)
+                }
             }
-            .accessibilityLabel(Text(day, format: .dateTime.day().month(.wide)))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(day, format: .dateTime.weekday(.wide).day().month(.wide)))
             .accessibilityValue(isDone ? "Done" : "Not done")
+            .accessibilityAddTraits(isFuture ? [] : .isButton)
     }
 
     // MARK: - Date helpers

@@ -10,6 +10,7 @@ import SwiftData
 struct HabitFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     /// `nil` means we are creating a new habit.
     let habit: Habit?
@@ -23,6 +24,8 @@ struct HabitFormView: View {
     @State private var confirmingDelete = false
     @State private var notificationsDenied = false
 
+    private static let maxNameLength = 40
+
     private var isEditing: Bool { habit != nil }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -30,53 +33,58 @@ struct HabitFormView: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: 16) {
-                        HabitIconView(icon: icon, color: color.color, size: 56)
-                        TextField("Habit name", text: $name, prompt: Text("e.g. Read 10 pages"))
-                            .font(.title3)
+                    HStack(spacing: 12) {
+                        HabitIconView(icon: icon, color: color.color, size: 44)
+                        TextField("Name", text: $name, prompt: Text("Read 10 pages"))
+                            .font(.body.weight(.medium))
+                            .onChange(of: name) { _, newValue in
+                                if newValue.count > Self.maxNameLength {
+                                    name = String(newValue.prefix(Self.maxNameLength))
+                                }
+                            }
                     }
                     .padding(.vertical, 4)
                 }
 
                 Section("Color") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 16) {
                         ForEach(HabitColor.allCases) { option in
                             Circle()
-                                .fill(option.color.gradient)
-                                .frame(width: 36, height: 36)
+                                .fill(option.color)
+                                .frame(width: 26, height: 26)
+                                .padding(4)
                                 .overlay {
-                                    if option == color {
-                                        Image(systemName: "checkmark")
-                                            .font(.headline)
-                                            .foregroundStyle(.white)
-                                    }
+                                    Circle()
+                                        .strokeBorder(option.color, lineWidth: 2)
+                                        .opacity(option == color ? 1 : 0)
                                 }
                                 .contentShape(Circle())
-                                .onTapGesture { color = option }
+                                .onTapGesture { withAnimation(.snappy) { color = option } }
                                 .accessibilityLabel(option.rawValue.capitalized)
-                                .accessibilityAddTraits(option == color ? .isSelected : [])
+                                .accessibilityAddTraits(option == color ? [.isButton, .isSelected] : .isButton)
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 8)
                 }
 
                 Section("Icon") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
                         ForEach(HabitIcon.all, id: \.self) { symbol in
                             Image(systemName: symbol)
-                                .font(.title3)
+                                .font(.system(size: 17, weight: .medium))
                                 .frame(width: 40, height: 40)
-                                .foregroundStyle(symbol == icon ? .white : .primary)
+                                .foregroundStyle(symbol == icon ? color.color : .secondary)
                                 .background(
-                                    symbol == icon ? AnyShapeStyle(color.color.gradient) : AnyShapeStyle(.quaternary),
-                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    color.color.opacity(symbol == icon ? 0.15 : 0),
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 )
                                 .contentShape(Rectangle())
-                                .onTapGesture { icon = symbol }
-                                .accessibilityAddTraits(symbol == icon ? .isSelected : [])
+                                .onTapGesture { withAnimation(.snappy) { icon = symbol } }
+                                .accessibilityLabel(symbol.replacingOccurrences(of: ".fill", with: "").replacingOccurrences(of: ".", with: " "))
+                                .accessibilityAddTraits(symbol == icon ? [.isButton, .isSelected] : .isButton)
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 8)
                 }
 
                 Section {
@@ -91,8 +99,14 @@ struct HabitFormView: View {
                 } header: {
                     Text("Reminder")
                 } footer: {
-                    if reminderEnabled {
-                        Text("You'll get a notification every day at this time.")
+                    if reminderEnabled && notificationsDenied {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Notifications are off for Streaky, so this reminder won't show.")
+                            Button("Open Settings", action: openNotificationSettings)
+                                .font(.footnote.weight(.semibold))
+                        }
+                    } else if reminderEnabled {
+                        Text("A notification every day at this time.")
                     }
                 }
 
@@ -124,6 +138,7 @@ struct HabitFormView: View {
                 Text("Its whole history and streak will be removed.")
             }
             .onAppear(perform: load)
+            .task { notificationsDenied = await ReminderScheduler.isDenied() }
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 520)
@@ -162,6 +177,18 @@ struct HabitFormView: View {
         }
         ReminderScheduler.update(for: target)
         dismiss()
+    }
+
+    private func openNotificationSettings() {
+        #if os(iOS)
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            openURL(url)
+        }
+        #else
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
+            openURL(url)
+        }
+        #endif
     }
 
     private func delete() {

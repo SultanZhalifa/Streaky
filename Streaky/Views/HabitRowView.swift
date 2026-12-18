@@ -19,37 +19,36 @@ struct HabitRowView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(habit.name)
-                    .font(.headline)
-                    .strikethrough(isDoneToday, color: .secondary)
-                    .foregroundStyle(isDoneToday ? .secondary : .primary)
-
-                Label(streakText, systemImage: "flame.fill")
-                    .font(.caption)
-                    .foregroundStyle(habit.currentStreak > 0 ? habit.color.color : .secondary)
+                    .font(.body.weight(.medium))
+                    .lineLimit(2)
+                if habit.currentStreak > 0 {
+                    Text(streakText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             Button {
-                withAnimation(.snappy) {
-                    habit.toggle(on: .now, in: modelContext)
-                }
+                habit.toggle(on: .now, in: modelContext)
             } label: {
-                Image(systemName: isDoneToday ? "checkmark.circle.fill" : "circle")
-                    .font(.title)
-                    .foregroundStyle(isDoneToday ? habit.color.color : .secondary)
-                    .contentTransition(.symbolEffect(.replace))
+                CheckCircle(isDone: isDoneToday, color: habit.color.color)
+                    .padding(8)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(.plain)
             .sensoryFeedback(.success, trigger: isDoneToday) { _, done in done }
-            .accessibilityLabel(isDoneToday ? "Mark \(habit.name) as not done" : "Mark \(habit.name) as done")
+            .accessibilityLabel(habit.name)
+            .accessibilityValue(isDoneToday ? "Done today" : "Not done today")
+            .accessibilityHint(isDoneToday ? "Double-tap to undo" : "Double-tap to mark as done")
         }
         .padding(.vertical, 4)
     }
 
     private var streakText: String {
         let streak = habit.currentStreak
-        return streak == 1 ? "1 day streak" : "\(streak) day streak"
+        return streak == 1 ? "1-day streak" : "\(streak)-day streak"
     }
 }
 

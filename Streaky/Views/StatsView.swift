@@ -20,38 +20,57 @@ struct StatsView: View {
 
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 16) {
                     Picker("Range", selection: $range.animation()) {
                         ForEach(StatsRange.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
 
-                    HStack(spacing: 12) {
-                        SummaryTile(title: "Check-ins", value: "\(stats.totalCheckIns)", color: .orange)
-                        SummaryTile(title: "Perfect days", value: "\(stats.perfectDays)", color: .green)
-                        SummaryTile(title: "Avg. rate", value: "\(Int((stats.averageRate * 100).rounded()))%", color: .blue)
+                    Card {
+                        HStack(spacing: 0) {
+                            NumberColumn(value: "\(stats.totalCheckIns)", label: "Check-ins")
+                            Divider().frame(height: 32)
+                            NumberColumn(value: "\(stats.perfectDays)", label: "Perfect days")
+                            Divider().frame(height: 32)
+                            NumberColumn(value: "\(Int((stats.averageRate * 100).rounded()))%", label: "Average")
+                        }
                     }
 
                     ChartCard(title: "Check-ins per day") {
                         Chart(stats.daily) { day in
                             BarMark(
                                 x: .value("Day", day.date, unit: .day),
-                                y: .value("Check-ins", day.count)
+                                y: .value("Check-ins", day.count),
+                                width: .ratio(0.5)
                             )
-                            .foregroundStyle(Color.orange.gradient)
-                            .cornerRadius(4)
+                            .foregroundStyle(day.count > 0 ? Color.accentColor : Color.secondary.opacity(0.2))
+                            .clipShape(Capsule())
                         }
                         .chartYScale(domain: 0...max(habits.count, 1))
-                        .frame(height: 200)
+                        .chartYAxis {
+                            AxisMarks(position: .trailing) { _ in
+                                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                                    .foregroundStyle(Color.gray.opacity(0.25))
+                                AxisValueLabel()
+                                    .foregroundStyle(Color.secondary)
+                            }
+                        }
+                        .chartXAxis {
+                            AxisMarks(values: range == .week ? .stride(by: .day) : .automatic) { _ in
+                                AxisValueLabel(format: range == .week ? .dateTime.weekday(.narrow) : .dateTime.day().month(.abbreviated), centered: range == .week)
+                                    .foregroundStyle(Color.secondary)
+                            }
+                        }
+                        .frame(height: 180)
                     }
 
                     ChartCard(title: "Completion rate") {
                         if stats.rates.isEmpty {
                             Text("Add a habit to see its completion rate.")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Color.secondary)
                         } else {
-                            VStack(spacing: 14) {
+                            VStack(spacing: 16) {
                                 ForEach(stats.rates) { item in
                                     RateRow(item: item)
                                 }
@@ -160,41 +179,22 @@ private struct RateRow: View {
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Text(item.rate, format: .percent.precision(.fractionLength(0)))
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.medium))
+                    .fontDesign(.rounded)
                     .monospacedDigit()
-                    .foregroundStyle(item.rate > 0 ? item.color : .secondary)
+                    .foregroundStyle(Color.secondary)
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.quaternary)
                     Capsule()
-                        .fill(item.color.gradient)
+                        .fill(item.color)
                         .frame(width: proxy.size.width * item.rate)
                 }
             }
-            .frame(height: 8)
+            .frame(height: 6)
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SummaryTile: View {
-    let title: String
-    let value: String
-    let color: Color
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(color)
-            Text(value)
-                .font(.title2.bold())
-                .contentTransition(.numericText())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -203,13 +203,13 @@ struct ChartCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.headline)
-            content
+        Card {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(title)
+                    .font(.headline)
+                content
+            }
         }
-        .padding()
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

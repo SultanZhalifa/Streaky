@@ -6,7 +6,7 @@
 import SwiftUI
 import SwiftData
 
-/// Stats and calendar history for one habit.
+/// One habit: its current streak, a few numbers, the last 12 weeks and a calendar.
 struct HabitDetailView: View {
     @Environment(\.modelContext) private var modelContext
     let habit: Habit
@@ -19,28 +19,23 @@ struct HabitDetailView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
-                header
-
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    StatCard(title: "Current streak", value: "\(habit.currentStreak)", unit: "days", icon: "flame.fill", color: habit.color.color)
-                    StatCard(title: "Longest streak", value: "\(habit.longestStreak)", unit: "days", icon: "trophy.fill", color: .yellow)
-                    StatCard(title: "Total check-ins", value: "\(habit.totalCompletions)", unit: "times", icon: "checkmark.circle.fill", color: .green)
-                    StatCard(title: "This month", value: "\(monthPercentage)%", unit: "done", icon: "calendar", color: .blue)
-                }
-
+                hero
+                numbers
                 WeeklyChartView(habit: habit)
-
-                MonthCalendarView(habit: habit)
-                    .padding()
-                    .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Card {
+                    MonthCalendarView(habit: habit)
+                }
             }
-            .padding()
-            .frame(maxWidth: 600)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle(habit.name)
         #if os(iOS)
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        #else
+        .navigationTitle(habit.name)
         #endif
         .toolbar {
             Button("Edit", systemImage: "pencil") { isEditing = true }
@@ -50,24 +45,56 @@ struct HabitDetailView: View {
         }
     }
 
-    private var header: some View {
-        VStack(spacing: 12) {
-            HabitIconView(icon: habit.icon, color: habit.color.color, size: 80)
-            Text(habit.name)
-                .font(.title2.bold())
-                .multilineTextAlignment(.center)
+    private var hero: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                HabitIconView(icon: habit.icon, color: habit.color.color, size: 56)
+                Text(habit.name)
+                    .font(.title3.weight(.semibold))
+                    .multilineTextAlignment(.center)
+            }
+
+            VStack(spacing: 0) {
+                Text("\(habit.currentStreak)")
+                    .font(.system(size: 64, weight: .bold, design: .rounded))
+                    .contentTransition(.numericText())
+                    .foregroundStyle(habit.currentStreak > 0 ? habit.color.color : .secondary)
+                Text("day streak")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Current streak: \(habit.currentStreak) days")
 
             Button {
-                withAnimation(.snappy) { habit.toggle(on: .now, in: modelContext) }
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    habit.toggle(on: .now, in: modelContext)
+                }
             } label: {
-                Label(isDoneToday ? "Done today" : "Mark done today",
-                      systemImage: isDoneToday ? "checkmark.circle.fill" : "circle")
-                    .frame(maxWidth: 260)
+                Label(isDoneToday ? "Done today" : "Mark as done",
+                      systemImage: isDoneToday ? "checkmark" : "circle")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: 240)
             }
             .buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
             .controlSize(.large)
-            .tint(isDoneToday ? Color.gray : habit.color.color)
+            .tint(isDoneToday ? habit.color.color.opacity(0.18) : habit.color.color)
+            .foregroundStyle(isDoneToday ? habit.color.color : .white)
             .sensoryFeedback(.success, trigger: isDoneToday) { _, done in done }
+        }
+        .padding(.top, 8)
+    }
+
+    private var numbers: some View {
+        Card {
+            HStack(spacing: 0) {
+                NumberColumn(value: "\(habit.longestStreak)", label: "Best streak")
+                Divider().frame(height: 32)
+                NumberColumn(value: "\(habit.totalCompletions)", label: "Check-ins")
+                Divider().frame(height: 32)
+                NumberColumn(value: "\(monthPercentage)%", label: "This month")
+            }
         }
     }
 
@@ -82,31 +109,36 @@ struct HabitDetailView: View {
     }
 }
 
-/// A small tile showing one number.
-private struct StatCard: View {
-    let title: String
+/// A number with a small label under it.
+struct NumberColumn: View {
     let value: String
-    let unit: String
-    let icon: String
-    let color: Color
+    let label: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(color)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value)
-                    .font(.title.bold())
-                    .contentTransition(.numericText())
-                Text(unit)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.title3.weight(.semibold))
+                .fontDesign(.rounded)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding()
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The one surface style used for grouped content.
+struct Card<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
