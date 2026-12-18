@@ -1,0 +1,206 @@
+//
+//  StatsView.swift
+//  Streaky
+//
+
+import SwiftUI
+import SwiftData
+import Charts
+
+/// Overview of all habits: daily check-ins and completion rate per habit.
+struct StatsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: [SortDescriptor(\Habit.sortOrder), SortDescriptor(\Habit.createdAt)])
+    private var habits: [Habit]
+
+    @State private var range: StatsRange = .week
+
+    var body: some View {
+        let stats = StatsSnapshot(habits: habits, range: range)
+
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    Picker("Range", selection: $range.animation()) {
+                        ForEach(StatsRange.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+
+                    HStack(spacing: 12) {
+                        SummaryTile(title: "Check-ins", value: "\(stats.totalCheckIns)", color: .orange)
+                        SummaryTile(title: "Perfect days", value: "\(stats.perfectDays)", color: .green)
+                        SummaryTile(title: "Avg. rate", value: "\(Int((stats.averageRate * 100).rounded()))%", color: .blue)
+                    }
+
+                    ChartCard(title: "Check-ins per day") {
+                        Chart(stats.daily) { day in
+                            BarMark(
+                                x: .value("Day", day.date, unit: .day),
+                                y: .value("Check-ins", day.count)
+                            )
+                            .foregroundStyle(Color.orange.gradient)
+                            .cornerRadius(4)
+                        }
+                        .chartYScale(domain: 0...max(habits.count, 1))
+                        .frame(height: 200)
+                    }
+
+                    ChartCard(title: "Completion rate") {
+                        if stats.rates.isEmpty {
+                            Text("Add a habit to see its completion rate.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Chart(stats.rates) { item in
+                                BarMark(
+                                    x: .value("Completion", item.rate),
+                                    y: .value("Habit", item.name)
+                                )
+                                .foregroundStyle(item.color.gradient)
+                                .cornerRadius(4)
+                                .annotation(position: .trailing) {
+                                    Text(item.rate, format: .percent.precision(.fractionLength(0)))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .chartXScale(domain: 0...1)
+                            .chartXAxis {
+                                AxisMarks(values: [0, 0.5, 1]) { value in
+                                    AxisGridLine()
+                                    AxisValueLabel {
+                                        if let rate = value.as(Double.self) {
+                                            Text(rate, format: .percent.precision(.fractionLength(0)))
+                                        }
+                                    }
+                                }
+                            }
+                            .frame(height: CGFloat(max(stats.rates.count, 1)) * 44)
+                        }
+                    }
+                }
+                .padding()
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle("Statistics")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 520, minHeight: 620)
+        #endif
+    }
+}
+
+// MARK: - Data
+
+enum StatsRange: Int, CaseIterable, Identifiable {
+    case week = 7, month = 30, quarter = 90
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .week: "7 days"
+        case .month: "30 days"
+        case .quarter: "90 days"
+        }
+    }
+}
+
+/// Everything the stats screen shows, computed once per render.
+struct StatsSnapshot {
+    struct Day: Identifiable {
+        let date: Date
+        let count: Int
+        var id: Date { date }
+    }
+
+    struct Rate: Identifiable {
+        let id: PersistentIdentifier
+        let name: String
+        let color: Color
+        let rate: Double
+    }
+
+    let daily: [Day]
+    let rates: [Rate]
+    let totalCheckIns: Int
+    let perfectDays: Int
+    let averageRate: Double
+
+    init(habits: [Habit], range: StatsRange, today: Date = .now, calendar: Calendar = .current) {
+        let end = calendar.startOfDay(for: today)
+        let days: [Date] = (0..<range.rawValue).reversed().compactMap {
+            calendar.date(byAdding: .day, value: -$0, to: end)
+        }
+        let start = days.first ?? end
+        let completedSets = habits.map(\.completedDays)
+
+        daily = days.map { day in
+            Day(date: day, count: completedSets.filter { $0.contains(day) }.count)
+        }
+        totalCheckIns = daily.reduce(0) { $0 + $1.count }
+        perfectDays = habits.isEmpty ? 0 : daily.filter { $0.count == habits.count }.count
+
+        rates = zip(habits, completedSets).map { habit, completed in
+            // Only count days since the habit was created.
+            let firstDay = max(start, calendar.startOfDay(for: habit.createdAt))
+            let possible = (calendar.dateComponents([.day], from: firstDay, to: end).day ?? 0) + 1
+            let done = completed.filter { $0 >= firstDay && $0 <= end }.count
+            return Rate(
+                id: habit.persistentModelID,
+                name: habit.name,
+                color: habit.color.color,
+                rate: min(1, Double(done) / Double(max(possible, 1)))
+            )
+        }
+        averageRate = rates.isEmpty ? 0 : rates.map(\.rate).reduce(0, +) / Double(rates.count)
+    }
+}
+
+// MARK: - Building blocks
+
+private struct SummaryTile: View {
+    let title: String
+    let value: String
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(color)
+            Text(value)
+                .font(.title2.bold())
+                .contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+struct ChartCard<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.headline)
+            content
+        }
+        .padding()
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+#Preview {
+    StatsView()
+        .modelContainer(PreviewData.container)
+}

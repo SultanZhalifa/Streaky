@@ -7,9 +7,14 @@
 
 import SwiftUI
 import SwiftData
+import UserNotifications
 
 @main
 struct StreakyApp: App {
+    init() {
+        UNUserNotificationCenter.current().delegate = ReminderNotificationDelegate.shared
+    }
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Habit.self,

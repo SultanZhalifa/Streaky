@@ -17,6 +17,12 @@ final class Habit {
     var createdAt: Date = Date.now
     var sortOrder: Int = 0
 
+    /// Daily reminder settings. `reminderID` is the notification identifier,
+    /// created the first time a reminder is turned on.
+    var reminderEnabled: Bool = false
+    var reminderTime: Date = Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: .now) ?? .now
+    var reminderID: String = ""
+
     @Relationship(deleteRule: .cascade, inverse: \HabitLog.habit)
     var logs: [HabitLog]? = []
 
@@ -26,6 +32,11 @@ final class Habit {
         self.colorName = color.rawValue
         self.createdAt = .now
         self.sortOrder = sortOrder
+    }
+
+    /// 8:00 PM today, used as the starting reminder time.
+    static var defaultReminderTime: Date {
+        Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: .now) ?? .now
     }
 
     var color: HabitColor {

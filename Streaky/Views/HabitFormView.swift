@@ -18,6 +18,8 @@ struct HabitFormView: View {
     @State private var name = ""
     @State private var icon = "star.fill"
     @State private var color: HabitColor = .orange
+    @State private var reminderEnabled = false
+    @State private var reminderTime = Habit.defaultReminderTime
     @State private var confirmingDelete = false
 
     private var isEditing: Bool { habit != nil }
@@ -76,6 +78,22 @@ struct HabitFormView: View {
                     .padding(.vertical, 4)
                 }
 
+                Section {
+                    Toggle("Daily reminder", isOn: $reminderEnabled.animation())
+                        .onChange(of: reminderEnabled) { _, isOn in
+                            if isOn { ReminderScheduler.requestAuthorization() }
+                        }
+                    if reminderEnabled {
+                        DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
+                    }
+                } header: {
+                    Text("Reminder")
+                } footer: {
+                    if reminderEnabled {
+                        Text("You'll get a notification every day at this time.")
+                    }
+                }
+
                 if isEditing {
                     Section {
                         Button("Delete Habit", role: .destructive) {
@@ -115,24 +133,36 @@ struct HabitFormView: View {
         name = habit.name
         icon = habit.icon
         color = habit.color
+        reminderEnabled = habit.reminderEnabled
+        reminderTime = habit.reminderTime
     }
 
     private func save() {
+        let target: Habit
         if let habit {
-            habit.name = trimmedName
-            habit.icon = icon
-            habit.color = color
+            target = habit
+            target.name = trimmedName
+            target.icon = icon
+            target.color = color
         } else {
             let count = (try? modelContext.fetchCount(FetchDescriptor<Habit>())) ?? 0
-            let newHabit = Habit(name: trimmedName, icon: icon, color: color, sortOrder: count)
-            modelContext.insert(newHabit)
+            target = Habit(name: trimmedName, icon: icon, color: color, sortOrder: count)
+            modelContext.insert(target)
         }
+
+        target.reminderEnabled = reminderEnabled
+        target.reminderTime = reminderTime
+        if reminderEnabled && target.reminderID.isEmpty {
+            target.reminderID = UUID().uuidString
+        }
+        ReminderScheduler.update(for: target)
         dismiss()
     }
 
     private func delete() {
         guard let habit else { return }
         onDelete?()
+        ReminderScheduler.cancel(for: habit)
         modelContext.delete(habit)
         dismiss()
     }

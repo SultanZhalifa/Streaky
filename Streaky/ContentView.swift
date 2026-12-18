@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var selection: Habit?
     @State private var isAddingHabit = false
     @State private var habitToEdit: Habit?
+    @State private var isShowingStats = false
 
     var body: some View {
         NavigationSplitView {
@@ -42,6 +43,13 @@ struct ContentView: View {
                     Button("Add Habit", systemImage: "plus") { isAddingHabit = true }
                         .keyboardShortcut("n", modifiers: .command)
                 }
+                ToolbarItem {
+                    Button("Statistics", systemImage: "chart.bar.xaxis") { isShowingStats = true }
+                        .disabled(habits.isEmpty)
+                }
+            }
+            .sheet(isPresented: $isShowingStats) {
+                StatsView()
             }
             .sheet(isPresented: $isAddingHabit) {
                 HabitFormView(habit: nil)
@@ -91,6 +99,7 @@ struct ContentView: View {
     private func delete(_ habit: Habit) {
         withAnimation {
             clearSelection(if: habit)
+            ReminderScheduler.cancel(for: habit)
             modelContext.delete(habit)
         }
     }

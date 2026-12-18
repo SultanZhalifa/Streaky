@@ -28,6 +28,8 @@ struct HabitDetailView: View {
                     StatCard(title: "This month", value: "\(monthPercentage)%", unit: "done", icon: "calendar", color: .blue)
                 }
 
+                WeeklyChartView(habit: habit)
+
                 MonthCalendarView(habit: habit)
                     .padding()
                     .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
