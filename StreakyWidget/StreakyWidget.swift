@@ -85,51 +85,58 @@ struct StreakyWidgetEntryView: View {
     }
 }
 
-/// Ring with today's progress, plus the best current streak.
+/// Today's progress as a ring, plus the best current streak.
 private struct SmallWidgetView: View {
     let entry: StreakyEntry
 
     var body: some View {
-        VStack(spacing: 8) {
-            ProgressRing(progress: entry.progress) {
-                VStack(spacing: 0) {
-                    Text("\(entry.doneCount)/\(entry.habits.count)")
-                        .font(.title2.bold())
-                        .monospacedDigit()
-                    Text("today")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            ProgressRing(progress: entry.progress)
+                .frame(width: 44, height: 44)
+            Spacer(minLength: 8)
+            Text("\(entry.doneCount) of \(entry.habits.count)")
+                .font(.system(.title2, design: .rounded).weight(.semibold))
+                .monospacedDigit()
+            Text(entry.progress >= 1 ? "All done today" : "done today")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if entry.bestStreak > 0 {
+                Text("Best streak \(entry.bestStreak)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
             }
-            .frame(width: 92, height: 92)
-
-            BestStreakLabel(streak: entry.bestStreak)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
 
-/// The ring and streak on the left, up to four habits with check buttons on the right.
+/// Progress on the left, up to four habits with check buttons on the right.
 private struct MediumWidgetView: View {
     let entry: StreakyEntry
 
     var body: some View {
         HStack(spacing: 16) {
-            VStack(spacing: 8) {
-                ProgressRing(progress: entry.progress) {
-                    Text("\(entry.doneCount)/\(entry.habits.count)")
-                        .font(.headline.bold())
-                        .monospacedDigit()
-                }
-                .frame(width: 72, height: 72)
-                BestStreakLabel(streak: entry.bestStreak)
+            VStack(alignment: .leading, spacing: 0) {
+                ProgressRing(progress: entry.progress)
+                    .frame(width: 44, height: 44)
+                Spacer(minLength: 8)
+                Text("\(entry.doneCount) of \(entry.habits.count)")
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                    .monospacedDigit()
+                Text("today")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
+            .frame(width: 72, alignment: .leading)
+            .frame(maxHeight: .infinity, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 ForEach(entry.habits.prefix(4)) { habit in
                     HabitWidgetRow(habit: habit)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
     }
 }
@@ -138,71 +145,53 @@ private struct HabitWidgetRow: View {
     let habit: HabitSummary
 
     var body: some View {
-        HStack(spacing: 8) {
-            HabitIconView(icon: habit.icon, color: habit.color, size: 22)
-            VStack(alignment: .leading, spacing: 0) {
+        Button(intent: ToggleHabitIntent(habitID: habit.id)) {
+            HStack(spacing: 8) {
+                HabitIconView(icon: habit.icon, color: habit.color, size: 24)
                 Text(habit.name)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.medium))
                     .lineLimit(1)
-                    .strikethrough(habit.isDoneToday, color: .secondary)
-                    .foregroundStyle(habit.isDoneToday ? .secondary : .primary)
-                Label("\(habit.streak)", systemImage: "flame.fill")
-                    .font(.caption2)
-                    .foregroundStyle(habit.streak > 0 ? habit.color : .secondary)
-                    .labelStyle(.titleAndIcon)
+                Spacer(minLength: 4)
+                CheckCircle(isDone: habit.isDoneToday, color: habit.color, size: 20)
             }
-            Spacer(minLength: 4)
-            Button(intent: ToggleHabitIntent(habitID: habit.id)) {
-                Image(systemName: habit.isDoneToday ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(habit.isDoneToday ? habit.color : .secondary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(habit.isDoneToday ? "Mark \(habit.name) as not done" : "Mark \(habit.name) as done")
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(habit.name)
+        .accessibilityValue(habit.isDoneToday ? "Done today" : "Not done today")
     }
 }
 
-private struct ProgressRing<Label: View>: View {
+private struct ProgressRing: View {
     let progress: Double
-    @ViewBuilder let label: Label
 
     var body: some View {
         ZStack {
-            Circle().stroke(.quaternary, lineWidth: 9)
+            Circle().stroke(Color.gray.opacity(0.2), lineWidth: 5)
             Circle()
                 .trim(from: 0, to: progress)
-                .stroke(progress >= 1 ? Color.green.gradient : Color.orange.gradient,
-                        style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                .stroke(Color.streakyOrange, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            label
         }
-        .padding(4.5)
-    }
-}
-
-private struct BestStreakLabel: View {
-    let streak: Int
-
-    var body: some View {
-        Label(streak == 1 ? "1 day" : "\(streak) days", systemImage: "flame.fill")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(streak > 0 ? .orange : .secondary)
-            .monospacedDigit()
+        .padding(2.5)
+        .accessibilityHidden(true)
     }
 }
 
 private struct EmptyWidgetView: View {
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "flame")
-                .font(.title)
-                .foregroundStyle(.orange)
-            Text("Add a habit in Streaky")
+        VStack(alignment: .leading, spacing: 4) {
+            ProgressRing(progress: 0)
+                .frame(width: 44, height: 44)
+            Spacer(minLength: 8)
+            Text("No habits yet")
+                .font(.subheadline.weight(.semibold))
+            Text("Add one in Streaky.")
                 .font(.caption)
-                .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
 
@@ -214,7 +203,7 @@ struct StreakyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             StreakyWidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(.background, for: .widget)
         }
         .configurationDisplayName("Today's habits")
         .description("See today's progress and check off habits.")

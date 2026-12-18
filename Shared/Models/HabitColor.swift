@@ -38,3 +38,9 @@ enum HabitIcon {
         "globe", "camera.fill", "paintbrush.fill", "checkmark.seal.fill"
     ]
 }
+
+extension Color {
+    /// Streaky's orange. Same value as the app's AccentColor asset; used where
+    /// the asset isn't picked up (widgets).
+    static let streakyOrange = Color(red: 1, green: 0.584, blue: 0.039)
+}
