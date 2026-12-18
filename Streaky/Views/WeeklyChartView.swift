@@ -55,8 +55,10 @@ struct WeeklyChartView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     WeeklyChartView(habit: PreviewData.firstHabit)
         .padding()
         .modelContainer(PreviewData.container)
 }
+#endif

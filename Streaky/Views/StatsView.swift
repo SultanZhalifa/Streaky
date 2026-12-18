@@ -213,7 +213,9 @@ struct ChartCard<Content: View>: View {
     }
 }
 
+#if DEBUG
 #Preview {
     StatsView()
         .modelContainer(PreviewData.container)
 }
+#endif

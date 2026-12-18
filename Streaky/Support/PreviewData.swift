@@ -6,7 +6,9 @@
 import Foundation
 import SwiftData
 
-/// In-memory sample data for SwiftUI previews only.
+#if DEBUG
+/// In-memory sample data for SwiftUI previews, demo screenshots and the
+/// simulator. Not compiled into release builds.
 enum PreviewData {
     static let container: ModelContainer = {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
@@ -45,6 +47,7 @@ enum PreviewData {
         return try! container.mainContext.fetch(descriptor).first!
     }
 }
+#endif
 
 #if DEBUG
 /// Launch arguments used to capture README screenshots with sample data.

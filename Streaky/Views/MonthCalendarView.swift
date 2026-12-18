@@ -116,8 +116,10 @@ struct MonthCalendarView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     MonthCalendarView(habit: PreviewData.firstHabit)
         .padding()
         .modelContainer(PreviewData.container)
 }
+#endif

@@ -110,9 +110,11 @@ private struct StatCard: View {
     }
 }
 
+#if DEBUG
 #Preview {
     NavigationStack {
         HabitDetailView(habit: PreviewData.firstHabit)
     }
     .modelContainer(PreviewData.container)
 }
+#endif

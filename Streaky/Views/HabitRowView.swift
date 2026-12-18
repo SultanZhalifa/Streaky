@@ -53,9 +53,11 @@ struct HabitRowView: View {
     }
 }
 
+#if DEBUG
 #Preview {
     let container = PreviewData.container
     let habits = (try? container.mainContext.fetch(FetchDescriptor<Habit>())) ?? []
     return List(habits) { HabitRowView(habit: $0) }
         .modelContainer(container)
 }
+#endif
