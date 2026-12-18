@@ -24,6 +24,7 @@ enum PreviewData {
 
         for (index, sample) in samples.enumerated() {
             let habit = Habit(name: sample.0, icon: sample.1, color: sample.2, sortOrder: index)
+            habit.createdAt = calendar.date(byAdding: .day, value: -30, to: today) ?? today
             context.insert(habit)
             for offset in sample.3 {
                 guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }

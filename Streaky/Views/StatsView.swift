@@ -51,31 +51,11 @@ struct StatsView: View {
                             Text("Add a habit to see its completion rate.")
                                 .foregroundStyle(.secondary)
                         } else {
-                            Chart(stats.rates) { item in
-                                BarMark(
-                                    x: .value("Completion", item.rate),
-                                    y: .value("Habit", item.name)
-                                )
-                                .foregroundStyle(item.color.gradient)
-                                .cornerRadius(4)
-                                .annotation(position: .trailing) {
-                                    Text(item.rate, format: .percent.precision(.fractionLength(0)))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                            VStack(spacing: 14) {
+                                ForEach(stats.rates) { item in
+                                    RateRow(item: item)
                                 }
                             }
-                            .chartXScale(domain: 0...1)
-                            .chartXAxis {
-                                AxisMarks(values: [0, 0.5, 1]) { value in
-                                    AxisGridLine()
-                                    AxisValueLabel {
-                                        if let rate = value.as(Double.self) {
-                                            Text(rate, format: .percent.precision(.fractionLength(0)))
-                                        }
-                                    }
-                                }
-                            }
-                            .frame(height: CGFloat(max(stats.rates.count, 1)) * 44)
                         }
                     }
                 }
@@ -123,6 +103,7 @@ struct StatsSnapshot {
     struct Rate: Identifiable {
         let id: PersistentIdentifier
         let name: String
+        let icon: String
         let color: Color
         let rate: Double
     }
@@ -155,6 +136,7 @@ struct StatsSnapshot {
             return Rate(
                 id: habit.persistentModelID,
                 name: habit.name,
+                icon: habit.icon,
                 color: habit.color.color,
                 rate: min(1, Double(done) / Double(max(possible, 1)))
             )
@@ -164,6 +146,37 @@ struct StatsSnapshot {
 }
 
 // MARK: - Building blocks
+
+/// One habit's completion rate: icon and name, a bar, and the percentage.
+private struct RateRow: View {
+    let item: StatsSnapshot.Rate
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                HabitIconView(icon: item.icon, color: item.color, size: 24)
+                Text(item.name)
+                    .font(.subheadline)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(item.rate, format: .percent.precision(.fractionLength(0)))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(item.rate > 0 ? item.color : .secondary)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule()
+                        .fill(item.color.gradient)
+                        .frame(width: proxy.size.width * item.rate)
+                }
+            }
+            .frame(height: 8)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
 
 private struct SummaryTile: View {
     let title: String
