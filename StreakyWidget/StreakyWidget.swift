@@ -54,7 +54,8 @@ struct Provider: TimelineProvider {
         guard let container = SharedStore.shared else { return StreakyEntry(date: .now, habits: []) }
         let context = ModelContext(container)
         let descriptor = FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.sortOrder), SortDescriptor(\.createdAt)])
-        let habits = (try? context.fetch(descriptor)) ?? []
+        // Only habits due today; the others have nothing to check off.
+        let habits = ((try? context.fetch(descriptor)) ?? []).filter { $0.isDue(on: .now) }
         return StreakyEntry(date: .now, habits: habits.map { habit in
             HabitSummary(
                 id: habit.widgetID,
@@ -75,6 +76,22 @@ struct StreakyWidgetEntryView: View {
     let entry: StreakyEntry
 
     var body: some View {
+        switch family {
+        #if os(iOS)
+        case .accessoryCircular:
+            CircularAccessoryView(entry: entry)
+        case .accessoryRectangular:
+            RectangularAccessoryView(entry: entry)
+        case .accessoryInline:
+            Text(entry.habits.isEmpty ? "Nothing due today" : "\(entry.doneCount) of \(entry.habits.count) habits done")
+        #endif
+        default:
+            homeScreenView
+        }
+    }
+
+    @ViewBuilder
+    private var homeScreenView: some View {
         if entry.habits.isEmpty {
             EmptyWidgetView()
         } else if family == .systemSmall {
@@ -179,6 +196,51 @@ private struct ProgressRing: View {
     }
 }
 
+#if os(iOS)
+/// Lock Screen: a gauge with today's count.
+private struct CircularAccessoryView: View {
+    let entry: StreakyEntry
+
+    var body: some View {
+        Gauge(value: Double(entry.doneCount), in: 0...Double(max(entry.habits.count, 1))) {
+            Text("Habits")
+        } currentValueLabel: {
+            Text("\(entry.doneCount)/\(entry.habits.count)")
+                .monospacedDigit()
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .widgetAccentable()
+        .accessibilityLabel("\(entry.doneCount) of \(entry.habits.count) habits done today")
+    }
+}
+
+/// Lock Screen: today's count and what's still left to do.
+private struct RectangularAccessoryView: View {
+    let entry: StreakyEntry
+
+    private var remaining: [HabitSummary] { entry.habits.filter { !$0.isDoneToday } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(entry.habits.isEmpty ? "Nothing due" : "\(entry.doneCount) of \(entry.habits.count) done")
+                .font(.headline)
+                .widgetAccentable()
+            if entry.habits.isEmpty {
+                Text("Enjoy the day off").foregroundStyle(.secondary)
+            } else if remaining.isEmpty {
+                Text("All done today").foregroundStyle(.secondary)
+            } else {
+                ForEach(remaining.prefix(2)) { habit in
+                    Text(habit.name).lineLimit(1)
+                }
+            }
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+#endif
+
 private struct EmptyWidgetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -195,6 +257,23 @@ private struct EmptyWidgetView: View {
     }
 }
 
+/// White or black on the Home Screen; nothing on the Lock Screen, where
+/// the system draws its own backdrop.
+private struct WidgetBackground: View {
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        #if os(iOS)
+        case .accessoryCircular, .accessoryRectangular, .accessoryInline:
+            Color.clear
+        #endif
+        default:
+            Rectangle().fill(.background)
+        }
+    }
+}
+
 // MARK: - Widget
 
 struct StreakyWidget: Widget {
@@ -203,11 +282,19 @@ struct StreakyWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             StreakyWidgetEntryView(entry: entry)
-                .containerBackground(.background, for: .widget)
+                .containerBackground(for: .widget) { WidgetBackground() }
         }
         .configurationDisplayName("Today's habits")
         .description("See today's progress and check off habits.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies(Self.families)
+    }
+
+    private static var families: [WidgetFamily] {
+        #if os(iOS)
+        [.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline]
+        #else
+        [.systemSmall, .systemMedium]
+        #endif
     }
 }
 
@@ -222,3 +309,11 @@ struct StreakyWidget: Widget {
 } timeline: {
     StreakyEntry.sample
 }
+
+#if os(iOS)
+#Preview(as: .accessoryRectangular) {
+    StreakyWidget()
+} timeline: {
+    StreakyEntry.sample
+}
+#endif
