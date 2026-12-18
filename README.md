@@ -5,9 +5,10 @@ A habit tracker for **iPhone and Mac**, built with SwiftUI and SwiftData from a 
 Check off your habits every day, keep your streak alive, and see your progress over time.
 
 <p align="center">
-  <img src="docs/iphone-home.png" width="250" alt="Habit list with today's progress">
-  <img src="docs/iphone-detail.png" width="250" alt="Habit detail with streaks and history">
-  <img src="docs/iphone-stats.png" width="250" alt="Statistics with check-in charts">
+  <img src="docs/iphone-home.png" width="200" alt="Habit list with today's progress">
+  <img src="docs/iphone-detail.png" width="200" alt="Habit detail with streaks and history">
+  <img src="docs/iphone-stats.png" width="200" alt="Statistics with check-in charts">
+  <img src="docs/iphone-widget.png" width="200" alt="Home Screen widget with today's habits">
 </p>
 
 ## Features
@@ -17,6 +18,7 @@ Check off your habits every day, keep your streak alive, and see your progress o
 - **Monthly calendar**: see which days you completed, and tap a past day to fix a missed check-in
 - **Statistics** with Swift Charts: check-ins per day, completion rate per habit, perfect days (7, 30 or 90 days)
 - **12-week chart** for each habit
+- **Home Screen widget**: today's progress ring and best streak, plus a medium size that lets you check off habits right from the Home Screen
 - **Daily reminders**: an optional local notification per habit at a time you choose
 - **Customizable habits**: 10 colors and 24 SF Symbols icons
 - **Multiplatform**: the same code runs natively on iOS and macOS
@@ -30,17 +32,23 @@ Check off your habits every day, keep your streak alive, and see your progress o
 | Persistence | SwiftData (`@Model`, `@Query`, cascade relationships) |
 | Charts | Swift Charts |
 | Notifications | UserNotifications (`UNCalendarNotificationTrigger`) |
+| Widget | WidgetKit + App Intents (interactive check button), data shared through an App Group |
 | Language | Swift |
 
 ## Project structure
 
 ```
-Streaky/
-├── Models/          # Habit, HabitLog, HabitColor (SwiftData models)
+Streaky/             # The app
 ├── Views/           # List row, form, detail, calendar, stats and charts
-├── Support/         # StreakCalculator, ReminderScheduler, preview data
+├── Support/         # ReminderScheduler, preview data
 ├── ContentView.swift
 └── StreakyApp.swift
+Shared/              # Used by both the app and the widget
+├── Models/          # Habit, HabitLog, HabitColor (SwiftData models)
+├── SharedStore.swift        # SwiftData store in the App Group
+├── StreakCalculator.swift
+└── ToggleHabitIntent.swift  # App Intent behind the widget's check button
+StreakyWidget/       # WidgetKit extension (small and medium widgets)
 ```
 
 A few design choices:
@@ -55,11 +63,13 @@ A few design choices:
 2. Pick **My Mac** or an iPhone simulator as the run destination.
 3. Press **⌘R**.
 
+The widget reads habits from the App Group `group.com.sultanzhalifa.Streaky`. That works in the iPhone simulator as is. To run on a real iPhone, or to give the Mac widget your data, pick your team under **Signing & Capabilities** for both the `Streaky` and `StreakyWidgetExtension` targets (a free Apple ID works) and add the App Groups capability on the Mac.
+
 ## Roadmap
 
 - [x] Habits, daily check-off, streaks, calendar
 - [x] Statistics with Swift Charts and daily reminders
-- [ ] Home Screen widget
+- [x] Home Screen widget
 - [ ] iCloud sync between iPhone and Mac
 - [ ] App icon, onboarding and animations polish
 - [ ] Unit tests for streak logic
