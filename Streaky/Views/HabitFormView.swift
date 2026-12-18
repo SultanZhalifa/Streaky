@@ -21,6 +21,7 @@ struct HabitFormView: View {
     @State private var reminderEnabled = false
     @State private var reminderTime = Habit.defaultReminderTime
     @State private var confirmingDelete = false
+    @State private var notificationsDenied = false
 
     private var isEditing: Bool { habit != nil }
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -81,7 +82,8 @@ struct HabitFormView: View {
                 Section {
                     Toggle("Daily reminder", isOn: $reminderEnabled.animation())
                         .onChange(of: reminderEnabled) { _, isOn in
-                            if isOn { ReminderScheduler.requestAuthorization() }
+                            guard isOn else { return }
+                            Task { notificationsDenied = !(await ReminderScheduler.requestAuthorization()) }
                         }
                     if reminderEnabled {
                         DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
@@ -145,8 +147,11 @@ struct HabitFormView: View {
             target.icon = icon
             target.color = color
         } else {
-            let count = (try? modelContext.fetchCount(FetchDescriptor<Habit>())) ?? 0
-            target = Habit(name: trimmedName, icon: icon, color: color, sortOrder: count)
+            // After the last habit, even if earlier ones were deleted.
+            var last = FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.sortOrder, order: .reverse)])
+            last.fetchLimit = 1
+            let nextOrder = ((try? modelContext.fetch(last))?.first?.sortOrder ?? -1) + 1
+            target = Habit(name: trimmedName, icon: icon, color: color, sortOrder: nextOrder)
             modelContext.insert(target)
         }
 

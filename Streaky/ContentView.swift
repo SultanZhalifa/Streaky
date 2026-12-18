@@ -7,9 +7,14 @@
 
 import SwiftUI
 import SwiftData
+import WidgetKit
 
 struct ContentView: View {
+    /// The saved habits couldn't be opened; the app is on a temporary store.
+    var storeFailed = false
+
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query(sort: [SortDescriptor(\Habit.sortOrder), SortDescriptor(\Habit.createdAt)])
     private var habits: [Habit]
 
@@ -17,10 +22,14 @@ struct ContentView: View {
     @State private var isAddingHabit = false
     @State private var habitToEdit: Habit?
     @State private var isShowingStats = false
+    @State private var isShowingStoreError = false
+    /// Changes at midnight (or when the app comes back on a new day) so
+    /// "today", progress and checkmarks are redrawn.
+    @State private var today = DayKey.key(for: .now)
 
     var body: some View {
         NavigationSplitView {
-            Group {
+            Group { 
                 if habits.isEmpty {
                     ContentUnavailableView {
                         Label("No habits yet", systemImage: "flame")
@@ -66,6 +75,17 @@ struct ContentView: View {
                                        description: Text("Pick a habit to see its streak and history."))
             }
         }
+        .id(today)
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshDay() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshDay() }
+        }
+        .onAppear { isShowingStoreError = storeFailed }
+        .alert("Couldn't open your habits", isPresented: $isShowingStoreError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Streaky is running with an empty list for now. Changes made now won't be kept. Restart the app to try again.")
+        }
         #if DEBUG
         .task { applyDemoScreen() }
         #endif
@@ -103,6 +123,13 @@ struct ContentView: View {
     }
 
     // MARK: - Actions
+
+    private func refreshDay() {
+        let key = DayKey.key(for: .now)
+        guard key != today else { return }
+        today = key
+        WidgetCenter.shared.reloadAllTimelines()
+    }
 
     private func clearSelection(if habit: Habit) {
         if selection?.persistentModelID == habit.persistentModelID {
@@ -154,6 +181,7 @@ private struct TodayProgressHeader: View {
     }
 }
 
+#if DEBUG
 #Preview {
     ContentView()
         .modelContainer(PreviewData.container)
@@ -163,3 +191,4 @@ private struct TodayProgressHeader: View {
     ContentView()
         .modelContainer(for: Habit.self, inMemory: true)
 }
+#endif

@@ -46,12 +46,12 @@ final class Habit {
 
     /// Every day this habit was completed, normalized to the start of the day.
     var completedDays: Set<Date> {
-        let calendar = Calendar.current
-        return Set((logs ?? []).map { calendar.startOfDay(for: $0.date) })
+        Set((logs ?? []).map(\.day))
     }
 
     func isCompleted(on date: Date) -> Bool {
-        completedDays.contains(Calendar.current.startOfDay(for: date))
+        let key = DayKey.key(for: date)
+        return (logs ?? []).contains { $0.resolvedDayKey == key }
     }
 
     var currentStreak: Int { StreakCalculator.currentStreak(for: completedDays) }
@@ -59,17 +59,39 @@ final class Habit {
     var totalCompletions: Int { completedDays.count }
 
     /// Marks the habit done on `date`, or undoes it if it was already done.
+    /// Removes every log on that day, so a duplicate can't keep it "done".
     func toggle(on date: Date = .now, in context: ModelContext) {
-        let calendar = Calendar.current
-        let day = calendar.startOfDay(for: date)
+        let key = DayKey.key(for: date)
+        let existing = (logs ?? []).filter { $0.resolvedDayKey == key }
 
-        if let existing = (logs ?? []).first(where: { calendar.isDate($0.date, inSameDayAs: day) }) {
-            logs?.removeAll { $0.persistentModelID == existing.persistentModelID }
-            context.delete(existing)
-        } else {
-            let log = HabitLog(date: day)
+        if existing.isEmpty {
+            let log = HabitLog(date: date)
             context.insert(log)
             log.habit = self
+        } else {
+            let ids = Set(existing.map(\.persistentModelID))
+            logs?.removeAll { ids.contains($0.persistentModelID) }
+            existing.forEach(context.delete)
         }
+    }
+
+    /// Fills in `dayKey` for logs saved by older versions and drops duplicate
+    /// logs for the same day. Returns true if anything changed.
+    @discardableResult
+    func normalizeLogs(in context: ModelContext) -> Bool {
+        var seen = Set<String>()
+        var changed = false
+        for log in (logs ?? []).sorted(by: { $0.date < $1.date }) {
+            if log.dayKey.isEmpty {
+                log.dayKey = DayKey.key(for: log.date)
+                changed = true
+            }
+            if !seen.insert(log.dayKey).inserted {
+                logs?.removeAll { $0.persistentModelID == log.persistentModelID }
+                context.delete(log)
+                changed = true
+            }
+        }
+        return changed
     }
 }
