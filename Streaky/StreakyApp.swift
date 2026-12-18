@@ -8,6 +8,7 @@
 import SwiftUI
 import SwiftData
 import UserNotifications
+import WidgetKit
 
 @main
 struct StreakyApp: App {
@@ -16,14 +17,8 @@ struct StreakyApp: App {
     }
 
     var sharedModelContainer: ModelContainer = {
-        let schema = Schema([
-            Habit.self,
-            HabitLog.self,
-        ])
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
         do {
-            return try ModelContainer(for: schema, configurations: [modelConfiguration])
+            return try SharedStore.makeContainer()
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
@@ -32,6 +27,10 @@ struct StreakyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // Any saved change (check-off, add, edit, delete) refreshes the widgets.
+                .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
         }
         .modelContainer(modelContainer)
     }
