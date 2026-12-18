@@ -12,6 +12,10 @@ enum SharedStore {
 
     static let schema = Schema([Habit.self, HabitLog.self])
 
+    /// One container per process. The widget's timeline and its toggle intent
+    /// must share it, or a fresh container can read stale rows.
+    nonisolated(unsafe) static let shared: ModelContainer? = try? makeContainer()
+
     /// Opens the shared store. Falls back to the app's own container when the
     /// App Group isn't available (for example, a build without that entitlement).
     static func makeContainer() throws -> ModelContainer {

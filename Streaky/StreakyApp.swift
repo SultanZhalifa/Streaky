@@ -18,7 +18,15 @@ struct StreakyApp: App {
 
     var sharedModelContainer: ModelContainer = {
         do {
-            return try SharedStore.makeContainer()
+            let container = try SharedStore.makeContainer()
+            #if DEBUG
+            if DemoMode.seedsStore,
+               (try? container.mainContext.fetchCount(FetchDescriptor<Habit>())) == 0 {
+                PreviewData.insertSamples(into: container.mainContext)
+                try? container.mainContext.save()
+            }
+            #endif
+            return container
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }

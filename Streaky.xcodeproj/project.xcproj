@@ -12,12 +12,34 @@
   },
   "files": [
     { "kind": "folder", "path": "Streaky", "target-membership": [ "Streaky" ] },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "Streaky" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "Streaky", "StreakyWidgetExtension" ] },
     {
+      "kind": "folder",
+      "path": "StreakyWidget",
+      "target-membership": [
+        "StreakyWidgetExtension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "StreakyWidgetExtension",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Frameworks",
+      "children": [
+        { "path": "/System/Library/Frameworks/WidgetKit.framework", "target-membership": [ "StreakyWidgetExtension/frameworks" ] },
+        { "path": "/System/Library/Frameworks/SwiftUI.framework", "target-membership": [ "StreakyWidgetExtension/frameworks" ] },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Streaky.app", "id": "2FA04E3130D5D3BD002FAF1A", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/StreakyWidgetExtension.appex", "id": "2FA04EAE30D5DE74002FAF1A", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Streaky/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
@@ -27,10 +49,18 @@
       "id": "2FA04E3030D5D3BD002FAF1A",
       "product": "Products/Streaky.app",
       "product-type": "application",
+      "dependencies": [
+        "StreakyWidgetExtension",
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -67,6 +97,54 @@
         "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator macosx xros xrsimulator",
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
+        "SWIFT_EMIT_LOC_STRINGS": "YES",
+        "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
+        "SWIFT_VERSION": "5.0",
+        "TARGETED_DEVICE_FAMILY": "1,2,7",
+        "XROS_DEPLOYMENT_TARGET": "27.3",
+      },
+    }, {
+      "name": "StreakyWidgetExtension",
+      "id": "2FA04EAD30D5DE74002FAF1A",
+      "product": "Products/StreakyWidgetExtension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME": "WidgetBackground",
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": "StreakyWidget/StreakyWidget.entitlements",
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": "StreakyWidget/StreakyWidget.entitlements",
+        "CODE_SIGN_STYLE": "Automatic",
+        "CURRENT_PROJECT_VERSION": "1",
+        "ENABLE_APP_SANDBOX": "YES",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "StreakyWidget/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "Streaky",
+        "INFOPLIST_KEY_NSHumanReadableCopyright": "",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.3",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
+          "@executable_path/../../Frameworks",
+        ],
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+          "@executable_path/../../../../Frameworks",
+        ],
+        "MACOSX_DEPLOYMENT_TARGET": "27.2",
+        "MARKETING_VERSION": "1.0",
+        "PRODUCT_BUNDLE_IDENTIFIER": "com.sultanzhalifa.Streaky.StreakyWidget",
+        "PRODUCT_NAME": "$(TARGET_NAME)",
+        "SDKROOT": "auto",
+        "SKIP_INSTALL": "YES",
+        "STRING_CATALOG_GENERATE_SYMBOLS": "YES",
+        "SUPPORTED_PLATFORMS": "iphoneos iphonesimulator macosx xros xrsimulator",
+        "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",

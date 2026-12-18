@@ -11,7 +11,12 @@ enum PreviewData {
     static let container: ModelContainer = {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try! ModelContainer(for: Habit.self, HabitLog.self, configurations: configuration)
-        let context = container.mainContext
+        insertSamples(into: container.mainContext)
+        return container
+    }()
+
+    /// Four sample habits with about two weeks of check-ins.
+    static func insertSamples(into context: ModelContext) {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
 
@@ -33,8 +38,7 @@ enum PreviewData {
                 log.habit = habit
             }
         }
-        return container
-    }()
+    }
 
     static var firstHabit: Habit {
         let descriptor = FetchDescriptor<Habit>(sortBy: [SortDescriptor(\.sortOrder)])
@@ -47,5 +51,7 @@ enum PreviewData {
 enum DemoMode {
     static var isEnabled: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
     static var screen: String? { UserDefaults.standard.string(forKey: "demoScreen") }
+    /// `-seedDemoData` fills an empty store with the sample habits (simulator screenshots of the widget).
+    static var seedsStore: Bool { ProcessInfo.processInfo.arguments.contains("-seedDemoData") }
 }
 #endif
