@@ -1,0 +1,41 @@
+# Builds Streaky and runs its unit tests.
+#
+# The project uses Xcode 27's project format and targets iOS 27 / macOS 27,
+# and GitHub's hosted macOS runners don't have Xcode 27 yet. Until they do,
+# this only runs when started by hand (Actions > CI > Run workflow), for
+# example on a self-hosted Mac runner. Once Xcode 27 is available, add
+# `push` and `pull_request` under `on:`.
+name: CI
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        destination:
+          - "platform=macOS"
+          - "platform=iOS Simulator,name=iPhone 18 Pro"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick Xcode 27
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then
+            echo "::error::Xcode 27 is not installed on this runner."
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Build and test
+        run: |
+          xcodebuild test \
+            -project Streaky.xcodeproj \
+            -scheme Streaky \
+            -destination "${{ matrix.destination }}" \
+            CODE_SIGNING_ALLOWED=NO
