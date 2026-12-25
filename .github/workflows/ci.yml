@@ -10,6 +10,9 @@ name: CI
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: macos-latest
@@ -20,7 +23,7 @@ jobs:
           - "platform=macOS"
           - "platform=iOS Simulator,name=iPhone 18 Pro"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Pick Xcode 27
         run: |
